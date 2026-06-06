@@ -164,27 +164,27 @@ medical-rag-assistant/
 ### Clone Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/medical-rag-assistant.git
+git clone https://github.com/VELU1231/Medical-RAG-Chatbot.git
 
-cd medical-rag-assistant
+cd medical-rag-chatbot
 ```
 
-### Create Virtual Environment
+### Step 01 - Create Virtual Environment
 
 ```bash
-python -m venv venv
+python -m venv medibot
 ```
 
 Windows:
 
 ```bash
-venv\Scripts\activate
+medibot\Scripts\activate
 ```
 
 Linux/macOS:
 
 ```bash
-source venv/bin/activate
+source medibot/Scripts/activate
 ```
 
 ### Install Dependencies
