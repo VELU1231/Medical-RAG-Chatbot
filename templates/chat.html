@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="color-scheme" content="light dark">
+	<title>MediBot</title>
+	<meta name="description" content="A focused medical chat assistant interface.">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+	<script>
+		(function () {
+			try {
+				var savedTheme = localStorage.getItem('medibot-theme');
+				var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+				document.documentElement.dataset.theme = savedTheme || (prefersDark ? 'dark' : 'light');
+			} catch (error) {
+				document.documentElement.dataset.theme = 'light';
+			}
+		})();
+	</script>
+</head>
+<body>
+	<div class="app-shell">
+		<header class="app-header">
+			<a class="brand" href="/" aria-label="MediBot home">
+				<span class="brand-mark" aria-hidden="true">
+					<svg viewBox="0 0 24 24">
+						<path d="M11 4h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor"></path>
+					</svg>
+				</span>
+				<span>
+					<strong>MediBot</strong>
+					<small>Medical AI Assistant - By Velu Murugan</small>
+				</span>
+			</a>
+
+			<div class="header-actions">
+				<span class="status-pill"><span class="status-dot"></span> Ready</span>
+				<button class="icon-button" id="themeToggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M12 3.5a1 1 0 0 1 1 1V6a1 1 0 1 1-2 0V4.5a1 1 0 0 1 1-1Zm0 13.5a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V18a1 1 0 0 1 1-1Zm8.5-5.5a1 1 0 0 1 1 1 1 1 0 0 1-1 1H19a1 1 0 1 1 0-2h1.5ZM6 12a1 1 0 0 1-1 1H3.5a1 1 0 1 1 0-2H5a1 1 0 0 1 1 1Zm10.6-5.6a1 1 0 0 1 1.4 0l1 1a1 1 0 0 1-1.4 1.4l-1-1a1 1 0 0 1 0-1.4ZM6 17.6a1 1 0 0 1 1.4 0l1 1A1 1 0 1 1 7 20l-1-1a1 1 0 0 1 0-1.4Zm12 0a1 1 0 0 1 0 1.4l-1 1a1 1 0 0 1-1.4-1.4l1-1a1 1 0 0 1 1.4 0ZM8.4 6.4a1 1 0 0 1 0 1.4l-1 1A1 1 0 1 1 6 7.4l1-1a1 1 0 0 1 1.4 0ZM12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"></path>
+					</svg>
+				</button>
+			</div>
+		</header>
+
+		<main class="chat-shell">
+			<section class="chat-card" aria-label="Medical chat">
+				<div class="chat-card__header">
+					<div>
+						<h1>Ask a medical question</h1>
+						<p>Answers use your retrieved knowledge base and the current conversation.</p>
+					</div>
+				</div>
+
+				<div class="quick-prompts" aria-label="Quick prompts">
+					<button type="button" data-prompt="What are common symptoms of Addiction?"> Addiction symptoms</button>
+					<button type="button" data-prompt="Explain acne.">Explain acne</button>
+					<button type="button" data-prompt="What should I know about Acupressure?">Acupressure overview</button>
+				</div>
+
+				<div class="message-stream" id="messageStream" role="log" aria-live="polite" aria-relevant="additions text">
+					<article class="message-row message-row--assistant">
+						<div class="message-avatar" aria-hidden="true">M</div>
+						<div class="message-bubble message-bubble--assistant">
+							<div class="message-meta">
+								<span>MediBot</span>
+								<time>Ready</time>
+							</div>
+							<p>Hello. Ask a medical question and I will answer from the available medical context.</p>
+						</div>
+					</article>
+
+					<div class="typing-row" id="typingRow" hidden>
+						<div class="message-avatar" aria-hidden="true">M</div>
+						<div class="typing-bubble" aria-label="MediBot is typing">
+							<span></span>
+							<span></span>
+							<span></span>
+						</div>
+					</div>
+				</div>
+
+				<form class="composer" id="chatForm" autocomplete="off">
+					<label class="sr-only" for="messageInput">Type your message</label>
+					<textarea
+						id="messageInput"
+						name="message"
+						rows="1"
+						placeholder="Type your question..."
+					></textarea>
+					<button class="send-button" type="submit" aria-label="Send message">
+						<span>Send</span>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M3.4 20.6 21 12 3.4 3.4 5.1 11l8.4 1-8.4 1z" fill="currentColor"></path>
+						</svg>
+					</button>
+				</form>
+			</section>
+		</main>
+	</div>
+
+	<script>
+		(function () {
+			const root = document.documentElement;
+			const themeToggle = document.getElementById('themeToggle');
+			const chatForm = document.getElementById('chatForm');
+			const messageInput = document.getElementById('messageInput');
+			const messageStream = document.getElementById('messageStream');
+			const typingRow = document.getElementById('typingRow');
+			const promptButtons = document.querySelectorAll('[data-prompt]');
+			const sendButton = chatForm ? chatForm.querySelector('.send-button') : null;
+			let isSubmitting = false;
+
+			function setTheme(theme) {
+				root.dataset.theme = theme;
+				if (themeToggle) {
+					themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+				}
+				try {
+					localStorage.setItem('medibot-theme', theme);
+				} catch (error) {
+					return;
+				}
+			}
+
+			setTheme(root.dataset.theme || 'light');
+
+			if (themeToggle) {
+				themeToggle.addEventListener('click', () => {
+					setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+				});
+			}
+
+			function resizeTextarea() {
+				if (!messageInput) return;
+				messageInput.style.height = 'auto';
+				messageInput.style.height = Math.min(messageInput.scrollHeight, 150) + 'px';
+			}
+
+			function scrollToBottom() {
+				if (!messageStream) return;
+				messageStream.scrollTo({ top: messageStream.scrollHeight, behavior: 'smooth' });
+			}
+
+			function setTyping(isTyping) {
+				if (!typingRow) return;
+				typingRow.hidden = !isTyping;
+			}
+
+			function setComposerState(isLoading) {
+				isSubmitting = isLoading;
+				if (messageInput) {
+					messageInput.disabled = isLoading;
+				}
+				if (sendButton) {
+					sendButton.disabled = isLoading;
+					sendButton.setAttribute('aria-busy', String(isLoading));
+				}
+			}
+
+			function createMessageRow(role, text) {
+				const row = document.createElement('article');
+				row.className = `message-row message-row--${role} message-row--new`;
+
+				if (role === 'assistant') {
+					const avatar = document.createElement('div');
+					avatar.className = 'message-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.textContent = 'M';
+					row.appendChild(avatar);
+				}
+
+				const bubble = document.createElement('div');
+				bubble.className = `message-bubble message-bubble--${role}`;
+
+				const meta = document.createElement('div');
+				meta.className = 'message-meta';
+
+				const title = document.createElement('span');
+				title.textContent = role === 'assistant' ? 'MediBot' : 'You';
+
+				const time = document.createElement('time');
+				time.textContent = 'Now';
+
+				const paragraph = document.createElement('p');
+				paragraph.textContent = text;
+				paragraph.style.whiteSpace = 'pre-wrap';
+
+				meta.appendChild(title);
+				meta.appendChild(time);
+				bubble.appendChild(meta);
+				bubble.appendChild(paragraph);
+				row.appendChild(bubble);
+
+				return row;
+			}
+
+			function addMessage(role, text) {
+				if (!messageStream || !typingRow) return;
+				messageStream.insertBefore(createMessageRow(role, text), typingRow);
+				scrollToBottom();
+			}
+
+			promptButtons.forEach((button) => {
+				button.addEventListener('click', () => {
+					if (!messageInput || isSubmitting) return;
+					messageInput.value = button.getAttribute('data-prompt') || '';
+					resizeTextarea();
+					messageInput.focus();
+				});
+			});
+
+			if (messageInput) {
+				messageInput.addEventListener('input', resizeTextarea);
+				messageInput.addEventListener('keydown', (event) => {
+					if (event.key === 'Enter' && !event.shiftKey) {
+						event.preventDefault();
+						if (chatForm && !isSubmitting) {
+							chatForm.requestSubmit();
+						}
+					}
+				});
+				resizeTextarea();
+			}
+
+			if (chatForm) {
+				chatForm.addEventListener('submit', async (event) => {
+					event.preventDefault();
+
+					if (isSubmitting) {
+						return;
+					}
+
+					const text = (messageInput && messageInput.value || '').trim();
+					if (!text) {
+						return;
+					}
+
+					addMessage('user', text);
+					if (messageInput) {
+						messageInput.value = '';
+						resizeTextarea();
+					}
+
+					setComposerState(true);
+					setTyping(true);
+					scrollToBottom();
+
+					try {
+						const body = new URLSearchParams();
+						body.set('message', text);
+
+						const response = await fetch('/get', {
+							method: 'POST',
+							headers: {
+								'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+							},
+							body
+						});
+						const answer = await response.text();
+
+						if (!response.ok) {
+							throw new Error(answer || 'Request failed.');
+						}
+
+						addMessage('assistant', answer);
+					} catch (error) {
+						addMessage('assistant', error.message || 'The assistant could not respond right now.');
+					} finally {
+						setTyping(false);
+						setComposerState(false);
+						if (messageInput) {
+							messageInput.focus();
+						}
+						scrollToBottom();
+					}
+				});
+			}
+		})();
+	</script>
+</body>
+</html>

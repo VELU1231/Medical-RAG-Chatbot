@@ -3,9 +3,9 @@ gunicorn==23.0.0
 
 langchain==0.3.27
 langchain-community==0.3.27
-langchain-core==0.3.74
+langchain-core==0.3.86
 langchain-openai==0.3.28
-langchain-pinecone==0.2.12
+langchain-pinecone==0.2.13
 
 pinecone==7.3.0
 
@@ -13,7 +13,8 @@ pypdf==6.0.0
 python-dotenv==1.1.1
 
 sentence-transformers==5.1.0
-huggingface-hub==0.34.4
+huggingface_hub[hf_xet]==0.34.4
+hf_xet
 
 openai==1.107.0
 
@@ -25,6 +26,6 @@ pydantic-settings==2.10.1
 numpy==2.3.1
 requests==2.32.4
 
-protobuf==6.31.1
+protobuf>=3.20.0,<5.0.0
 
 -e .
